@@ -423,8 +423,9 @@ signal, file-lock and metrics changes on macOS + Linux.
 
 A new LLM-facing CLI command MUST also ship as an MCP tool, MCP tools MUST be
 stateless (no module global holds per-caller data), and a skill any shipped
-feature, tool or doc references MUST live in `src/kiro_crew/builtin_skills/` — the
-only tree bundled into the package. Why, plus the session-key gate:
+feature, tool or doc references MUST live in a tree the package bundles and
+installs: `src/kiro_crew/builtin_skills/`, or `src/kiro_crew/deploy/skills/` for the
+deploy skills. Why, plus the session-key gate:
 [mcp](docs/architecture/mcp.md) +
 [memory-skills-hooks](docs/system-specs/modules/memory-skills-hooks.md).
 
