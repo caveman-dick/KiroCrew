@@ -5,7 +5,8 @@
   ``mate_home_locked``.
 * A person may delete an EMPTY folder inside a mate's home; one that
   holds a child folder, a live, archived or cron-filed session is 409
-  ``folder_not_empty``, and every other caller is refused.
+  ``folder_not_empty``, a session store or cron store that cannot be read
+  is 503, and every other caller is refused.
 * A person may not move a chat out of a mate's home.
 * A mate may not reparent its folders out of its home: 403 ``mate_folder_scope``.
 """
@@ -13,6 +14,10 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
@@ -31,6 +36,7 @@ from kiro_crew.dashboard.mate_folders import MATE_HOME_KEY
 from kiro_crew.dashboard.snapshot_commit import close_in_flight
 from kiro_crew.dashboard.state import DashboardState, _ChatSlot
 from kiro_crew.dashboard.token_auth import MEMBER_CHAT_PRINCIPAL_KEY
+from kiro_crew.history import ConversationLog
 
 MATE = "member:member-radar-0123"
 HOME = "fldrhome0001"
@@ -271,7 +277,9 @@ class TestAPersonMayDeleteAnEmptyFolderInsideAMateHome:
         # A live session inside still keeps it.
         assert INSIDE not in removable_folder_ids(folders, {INSIDE}, include_top_level=True)
 
-    @pytest.mark.parametrize("filled", ["child", "live", "closing", "cron", "archived"])
+    @pytest.mark.parametrize(
+        "filled", ["child", "live", "closing", "cron", "archived", "archived, store partly read"]
+    )
     async def test_a_folder_that_is_not_empty_stays(self, filled: str) -> None:
         state = _state()
         closing = _ChatSlot("chat-2-200")
@@ -286,9 +294,12 @@ class TestAPersonMayDeleteAnEmptyFolderInsideAMateHome:
         elif filled == "cron":
             state.crons.chat_folder_ids_async = AsyncMock(return_value={INSIDE})
         else:
+            # A chat the listing did read names the folder, so it is not empty even
+            # when a transcript elsewhere in the store could not be read.
+            listed_in_full = filled == "archived"
             state.conversation_log = MagicMock()
-            state.conversation_log.list_sessions_indexed = MagicMock(
-                return_value=[{"folder_id": INSIDE}]
+            state.conversation_log.list_sessions_status = MagicMock(
+                return_value=([{"folder_id": INSIDE}], listed_in_full)
             )
         before = [dict(f) for f in state._folders]
         with close_in_flight(state, "chat-2-200", closing):
@@ -418,6 +429,68 @@ class TestACronSaveDuringTheDeleteIsNeverLost:
             await asyncio.wait_for(save, 60)
         assert crons.saved == set()
         assert INSIDE not in {f["id"] for f in state._folders}
+
+
+def _file_a_closed_chat(log: ConversationLog) -> None:
+    """The Bot's earlier work, closed and filed in the folder inside its home."""
+    log.update_metadata(
+        "dashboard:chat-9-900", {"title": "Review #12", "folder_id": INSIDE, "closed": True}
+    )
+
+
+@contextmanager
+def _store_unlistable(log: ConversationLog) -> Iterator[list[str]]:
+    """``os.scandir`` of the session store fails, as a transient read or permission
+    error does; yields each refused call, so a test shows the listing was tried."""
+    store = os.path.normcase(os.fspath(log._dir))
+    real = os.scandir
+    refused: list[str] = []
+
+    def _scandir(path: Any = ".", *args: Any, **kwargs: Any) -> Any:
+        # An open directory descriptor (``shutil.rmtree`` scans by fd) is not the store.
+        if not isinstance(path, int) and os.path.normcase(os.fspath(path)) == store:
+            refused.append(store)
+            raise PermissionError(13, "Permission denied", os.fspath(path))
+        return real(path, *args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(os, "scandir", _scandir)
+        yield refused
+
+
+@pytest.mark.asyncio
+class TestAStoreThatCannotBeListedDeletesNothing:
+    """While the session store cannot be listed, the folder's closed chats are
+    unknown, so the delete keeps the folder and says why (503
+    ``history_unreadable``), as it does for an unreadable cron store."""
+
+    @pytest.mark.parametrize("filed", [True, False])
+    async def test_a_listed_store_answers_as_before(self, tmp_path: Any, filed: bool) -> None:
+        state = _real_state(tmp_path, _GatedCrons(gate=False))
+        if filed:
+            await asyncio.to_thread(_file_a_closed_chat, state.conversation_log)
+        resp = await _delete(state, _person_request(), INSIDE)
+        assert resp.status == (409 if filed else 200)
+        assert (INSIDE in {f["id"] for f in state._folders}) is filed
+
+    @pytest.mark.parametrize("index", ["cold", "warm", "nothing filed"])
+    async def test_the_folder_and_its_chats_stay(self, tmp_path: Any, index: str) -> None:
+        state = _real_state(tmp_path, _GatedCrons(gate=False))
+        if index == "cold":
+            # Closed before a restart: a fresh log over the store, its index unbuilt.
+            await asyncio.to_thread(_file_a_closed_chat, state.conversation_log)
+            state.conversation_log = ConversationLog(base_dir=state.conversation_log._dir)
+        elif index == "warm":
+            # The index was built at boot, and the chat closed into the folder after.
+            assert state.conversation_log.list_sessions_indexed() == []
+            await asyncio.to_thread(_file_a_closed_chat, state.conversation_log)
+        with _store_unlistable(state.conversation_log) as refused:
+            resp = await _delete(state, _person_request(), INSIDE)
+        assert refused, "the delete never listed the session store"
+        assert INSIDE in {f["id"] for f in state._folders}, f"deleted, HTTP {resp.status}"
+        assert (resp.status, json.loads(resp.body).get("code")) == (503, "history_unreadable")
+        filed = [r for r in state.conversation_log.list_sessions_indexed() if r.get("folder_id")]
+        assert [r["folder_id"] for r in filed] == ([] if index == "nothing filed" else [INSIDE])
 
 
 def _cancelling_state(*, lands: bool) -> DashboardState:
