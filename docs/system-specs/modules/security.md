@@ -5299,6 +5299,12 @@ no file, and a sandboxed process cannot create the file first with `disable_all`
   lands in a concurrent writer's replace on Windows (`PermissionError`,
   WinError 32) retries for one bounded window instead of reading the file as empty — which would show
   no rules and answer 404 "unknown user rule" for a rule that exists.
+- **Follow (hand edit):** the gateway's own `HookManager`, the one that follows config
+  (`watch_config`), stats the file at each deny-set read (`_follow_denied_file`) and, when its
+  identity (`st_ino`, `st_size`, `st_mtime_ns`) changed, splices the keystone state in again, the
+  same splice as a Settings > Security save. So a hand edit reaches chat tool calls at their next
+  check, as it reaches cron and script-hook vetting, which read the file per call; the heartbeat's
+  manager is derived after the same check. A read that fails serves the last good state, as above.
 
 `HooksConfig.from_dict` remains **fully defensive** against malformed values
 (type-checks every field; booleans — `disable_all`, the auto-approve flags, a
