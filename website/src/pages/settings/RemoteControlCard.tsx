@@ -7,8 +7,10 @@
  * never connect. "Turn off" writes an explicit
  * `false`, so Remote Control stays off across a restart; turning it back on is the
  * terminal command. Turning it on connects only at the next start, so while this
- * gateway runs no relay client (`restart_needed`) the owner on this machine is
- * offered the restart and its command.
+ * gateway runs no relay client, or its relay is not connected and runs on lease
+ * settings changed since (`restart_needed`), the owner on this machine is offered
+ * the restart and its command. A relay that stopped says why (`stop_reason`), as
+ * the Tunnel tile does.
  *
  * A teammate reads the same status about this Crew but gets no Turn off: turning it
  * back on takes the host machine, so the switch is the machine owner's. For the same
@@ -169,9 +171,11 @@ export function RemoteControlCard() {
               {restartError && <ErrorNotice message={restartError} variant="inline" className="mt-2" />}
             </div>
           )}
-          {/* Why config keeps the relay from starting: a restart would not help.
-              No hand-off: same reason as the read failure above. */}
-          {shown && !data.locked && !data.running && <ErrorNotice message={data.problem} />}
+          {/* Why config keeps the relay from starting (a restart would not help), or
+              why the relay stopped. No hand-off: same reason as the read failure above. */}
+          {shown && !data.locked && !data.running && (
+            <ErrorNotice message={data.problem || data.stop_reason} />
+          )}
           {!shown && (
             <p className="m-0 text-[13px]" role="status">
               {/* Locked: `remote-control on` is refused here, so no turn-on hint. */}

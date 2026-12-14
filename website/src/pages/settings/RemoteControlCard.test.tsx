@@ -147,6 +147,22 @@ describe('RemoteControlCard', () => {
     expect(screen.queryByText(/Remote Control is on\./)).toBeNull()
   })
 
+  it('shows why the relay stopped, and the restart once a fixed setting waits for one', async () => {
+    const stopReason = 'A stand-in stop reason: tunnel.relay_lease_token_type must be API_KEY.'
+    get.mockResolvedValue(state({ requested: true, running: false, stop_reason: stopReason }))
+    const { unmount } = renderWithProviders(<RemoteControlCard />)
+    expect(await screen.findByRole('alert')).toHaveTextContent(stopReason)
+    expect(screen.getByText(/on but not connected/)).toBeInTheDocument()
+    expect(screen.queryByTestId('remote-control-restart-gateway')).toBeNull()
+    unmount()
+
+    get.mockResolvedValue(state({ requested: true, running: false, stop_reason: stopReason, restart_needed: true }))
+    renderWithProviders(<RemoteControlCard />)
+    expect(await screen.findByTestId('remote-control-restart-gateway')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Remote Control is on and connects after Kiro Crew restarts.')
+    expect(screen.getByRole('alert')).toHaveTextContent(stopReason)
+  })
+
   it('says it is connecting, not the not-connected line, while the relay connects on its own (Bug Bash row 51)', async () => {
     get.mockResolvedValue(state({ requested: true, running: false, connecting: true }))
     renderWithProviders(<RemoteControlCard />)
