@@ -23,6 +23,14 @@ describe('Crew API scope lines', () => {
     expect(crewApiScopeLine('bots:chat')).toBe(i18nT('components.appstore.trustAppModal.crew_api_scope_bots_chat'))
   })
 
+  it('names the tool an unattended entry runs without asking', () => {
+    const line = crewApiScopeLine('turns.unattended:fs_read')
+    expect(line).toBe(i18nT('components.appstore.trustAppModal.crew_api_unattended_tool', { tool: 'fs_read' }))
+    expect(line).toContain('fs_read')
+    expect(line).not.toMatch(/crew_api_unattended_tool/)
+    expect(crewApiScopeLine('turns.unattended:')).toBe('turns.unattended:')
+  })
+
   it('shows an unknown scope as written', () => {
     expect(crewApiScopeLine('future:scope')).toBe('future:scope')
   })

@@ -485,9 +485,16 @@ def format_permissions_summary(manifest: AppManifest) -> str:
         lines.append("             the app gets their redacted output, never your token:")
         lines.extend(f"             {command}" for command in perms.githubCli)
     if perms.crewApi:
-        lines.append("  Crew API:  calls the Crew API as itself with these scopes, from its")
-        lines.append("             backend; it reaches only what its own grant made:")
-        lines.extend(f"             {scope}" for scope in perms.crewApi)
+        from kiro_crew.apps.crew_api_grant import installed_scopes, unattended_tools
+
+        if crew_scopes := installed_scopes(perms.crewApi):
+            lines.append("  Crew API:  calls the Crew API as itself with these scopes, from its")
+            lines.append("             backend; it reaches only what its own grant made:")
+            lines.extend(f"             {scope}" for scope in crew_scopes)
+        if crew_tools := unattended_tools(perms.crewApi):
+            lines.append("  Unasked:   its Crew API turns run these tools without asking you;")
+            lines.append("             every other tool waits for your approval:")
+            lines.extend(f"             {tool}" for tool in crew_tools)
     if perms.awsCli:
         lines.append("  AWS:       runs these AWS commands with your AWS profiles; a command")
         lines.append("             that costs money runs only after you confirm that service")

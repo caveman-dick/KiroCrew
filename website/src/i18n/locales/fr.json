@@ -2669,6 +2669,7 @@
         "crew_api_scope_artifacts_read": "Lire ses propres artefacts, leurs versions et les commentaires dessus",
         "crew_api_scope_artifacts_write": "Créer, modifier et supprimer ses propres artefacts, et les commenter",
         "crew_api_scope_github_run": "Faire exécuter par cet ordinateur les commandes gh que tu as approuvées pour l’App, avec ta connexion GitHub. L’App ne reçoit jamais ton jeton GitHub",
+        "crew_api_unattended_tool": "Exécuter l’outil {{tool}} dans ses chats avec des Bots sans te demander. Tout autre outil attend toujours ton approbation",
         "aws_cli_heading": "Cette app peut aussi exécuter des commandes AWS avec tes profils AWS",
         "aws_cli_desc": "{{productName}} exécute pour elle un ensemble fixe de commandes S3, Cost Explorer, STS et de balisage, et ne transmet que le nom du profil. Aucune de ces commandes n'affiche tes clés AWS. Une commande payante, comme le stockage S3 ou Cost Explorer, ne s'exécute qu'après que tu as confirmé ce service pour ce compte AWS.",
         "workflows_heading": "Workflows que cette app exécute en son propre nom",

@@ -2358,6 +2358,7 @@
         "crew_api_scope_bots_read": "İşaretlediğiniz Bot'ları hedefleri ve raporlarıyla birlikte görür",
         "crew_api_scope_conversations_read": "Kendi sohbetlerini, bunların yanıtlarını ve bekledikleri araç onaylarını okur",
         "crew_api_scope_github_run": "Onayladığınız gh komutlarını bu bilgisayarın GitHub oturumunuzla çalıştırmasını sağlar. Uygulama GitHub belirtecinizi hiçbir zaman almaz",
+        "crew_api_unattended_tool": "Bot sohbetlerinde size sormadan {{tool}} aracını çalıştırır. Diğer her araç yine onayınızı bekler",
         "crew_api_scope_instance_read": "{{productName}} durum olaylarını izler; yüklü bir uygulama henüz bunların hiçbirini almaz",
         "crew_api_scope_responses_write": "Kendi sohbetlerini başlatır, değiştirir, iptal eder ve siler; bunlara dosya yükler ve dosyaları siler",
         "desktop_background": "Uygulama açıkken çalışmayı sürdüren, bildirim ve anımsatıcı gibi işler için kullanılan gizli bir sayfa.",

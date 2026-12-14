@@ -14,8 +14,15 @@ const SCOPE_LINES: Record<string, () => string> = {
   'github:run': () => i18nT('components.appstore.trustAppModal.crew_api_scope_github_run'),
 }
 
+/** A `permissions.crewApi` entry that names one tool its Crew API turns run without
+ * asking (`apps/crew_api_grant.py` `UNATTENDED_ENTRY_PREFIX`). */
+const UNATTENDED_PREFIX = 'turns.unattended:'
+
 /** The plain line for *scope*; a scope this build does not know is shown as written. */
 export function crewApiScopeLine(scope: string): string {
+  if (scope.startsWith(UNATTENDED_PREFIX) && scope.length > UNATTENDED_PREFIX.length) {
+    return i18nT('components.appstore.trustAppModal.crew_api_unattended_tool', { tool: scope.slice(UNATTENDED_PREFIX.length) })
+  }
   return SCOPE_LINES[scope]?.() ?? scope
 }
 
